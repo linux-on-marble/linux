@@ -1239,6 +1239,9 @@ static void csiphy_gen2_config_lanes(struct csiphy_device *csiphy,
 	u32 val;
 
 	for (i = 0; i < array_size; i++, r++) {
+		/* Preserve the configured SM8475 lane mask. */
+		if (csiphy->camss->res->version == CAMSS_8475 && r->reg_addr == 0x1014)
+			continue;
 		switch (r->csiphy_param_type) {
 		case CSIPHY_SETTLE_CNT_LOWER_BYTE:
 			val = settle_cnt & 0xff;
