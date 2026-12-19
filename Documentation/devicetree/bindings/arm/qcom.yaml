@@ -1131,6 +1131,12 @@ properties:
 
       - items:
           - enum:
+              - xiaomi,marble
+          - const: qcom,sm7475
+          - const: qcom,sm8475
+
+      - items:
+          - enum:
               - qcom,sm8550-hdk
               - qcom,sm8550-mtp
               - qcom,sm8550-qrd
