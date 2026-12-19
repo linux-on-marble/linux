@@ -30,9 +30,11 @@ properties:
     maxItems: 1
 
   interconnects:
+    minItems: 2
     maxItems: 3
 
   interconnect-names:
+    minItems: 2
     maxItems: 3
 
 patternProperties:
