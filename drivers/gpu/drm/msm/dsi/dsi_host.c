@@ -603,7 +603,7 @@ void dsi_link_clk_disable_v2(struct msm_dsi_host *msm_host)
 static unsigned long
 dsi_adjust_pclk_for_compression(const struct drm_display_mode *mode,
 				const struct drm_dsc_config *dsc,
-				bool is_bonded_dsi)
+				bool is_bonded_dsi, unsigned int link_bpp)
 {
 	int hdisplay, new_hdisplay, new_htotal;
 
@@ -618,7 +618,7 @@ dsi_adjust_pclk_for_compression(const struct drm_display_mode *mode,
 		hdisplay /= 2;
 
 	new_hdisplay = DIV_ROUND_UP(hdisplay * drm_dsc_get_bpp_int(dsc),
-				    dsc->bits_per_component * 3);
+				    link_bpp);
 
 	if (is_bonded_dsi)
 		new_hdisplay *= 2;
@@ -628,7 +628,8 @@ dsi_adjust_pclk_for_compression(const struct drm_display_mode *mode,
 	return mult_frac(mode->clock * 1000u, new_htotal, mode->htotal);
 }
 
-static unsigned long dsi_get_pclk_rate(const struct drm_display_mode *mode,
+static unsigned long dsi_get_pclk_rate(struct msm_dsi_host *msm_host,
+		const struct drm_display_mode *mode,
 		const struct drm_dsc_config *dsc, bool is_bonded_dsi)
 {
 	unsigned long pclk_rate;
@@ -636,7 +637,8 @@ static unsigned long dsi_get_pclk_rate(const struct drm_display_mode *mode,
 	pclk_rate = mode->clock * 1000u;
 
 	if (dsc)
-		pclk_rate = dsi_adjust_pclk_for_compression(mode, dsc, is_bonded_dsi);
+		pclk_rate = dsi_adjust_pclk_for_compression(mode, dsc, is_bonded_dsi,
+			mipi_dsi_pixel_format_to_bpp(msm_host->format));
 
 	/*
 	 * For bonded DSI mode, the current DRM mode has the complete width of the
@@ -656,7 +658,7 @@ unsigned long dsi_byte_clk_get_rate(struct mipi_dsi_host *host, bool is_bonded_d
 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
 	u8 lanes = msm_host->lanes;
 	u32 bpp = mipi_dsi_pixel_format_to_bpp(msm_host->format);
-	unsigned long pclk_rate = dsi_get_pclk_rate(mode, msm_host->dsc, is_bonded_dsi);
+	unsigned long pclk_rate = dsi_get_pclk_rate(msm_host, mode, msm_host->dsc, is_bonded_dsi);
 	unsigned long pclk_bpp;
 
 	if (lanes == 0) {
@@ -675,7 +677,8 @@ unsigned long dsi_byte_clk_get_rate(struct mipi_dsi_host *host, bool is_bonded_d
 
 static void dsi_calc_pclk(struct msm_dsi_host *msm_host, bool is_bonded_dsi)
 {
-	msm_host->pixel_clk_rate = dsi_get_pclk_rate(msm_host->mode, msm_host->dsc, is_bonded_dsi);
+	msm_host->pixel_clk_rate = dsi_get_pclk_rate(msm_host, msm_host->mode,
+						 msm_host->dsc, is_bonded_dsi);
 	msm_host->byte_clk_rate = dsi_byte_clk_get_rate(&msm_host->base, is_bonded_dsi,
 							msm_host->mode);
 
@@ -806,6 +809,13 @@ static bool msm_dsi_host_version_geq(struct msm_dsi_host *msm_host,
 	return msm_host->cfg_hnd->major > major ||
 	       (msm_host->cfg_hnd->major == major &&
 	       msm_host->cfg_hnd->minor >= minor);
+}
+
+unsigned int msm_dsi_host_get_link_bpp(struct mipi_dsi_host *host)
+{
+	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+
+	return mipi_dsi_pixel_format_to_bpp(msm_host->format);
 }
 
 bool msm_dsi_host_is_wide_bus_enabled(struct mipi_dsi_host *host)
@@ -1068,7 +1078,7 @@ static void dsi_timing_setup(struct msm_dsi_host *msm_host, bool is_bonded_dsi)
 		h_total -= hdisplay;
 		if (wide_bus_enabled) {
 			if (msm_host->mode_flags & MIPI_DSI_MODE_VIDEO)
-				bits_per_pclk = dsc->bits_per_component * 3;
+				bits_per_pclk = mipi_dsi_pixel_format_to_bpp(msm_host->format);
 			else
 				bits_per_pclk = 48;
 		} else {

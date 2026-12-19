@@ -130,12 +130,16 @@ static void drm_mode_to_intf_timing_params(
 	if (phys_enc->hw_intf->cap->type != INTF_DP && timing->compression_en) {
 		struct drm_dsc_config *dsc =
 		       dpu_encoder_get_dsc_config(phys_enc->parent);
+		unsigned int link_bpp = dpu_encoder_get_link_bpp(phys_enc->parent);
+
+		if (!link_bpp)
+			link_bpp = dsc->bits_per_component * 3;
 		/*
 		 * TODO: replace drm_dsc_get_bpp_int with logic to handle
 		 * fractional part if there is fraction
 		 */
 		timing->width = DIV_ROUND_UP(timing->width * drm_dsc_get_bpp_int(dsc),
-					     dsc->bits_per_component * 3);
+					     link_bpp);
 		timing->xres = timing->width;
 		timing->dce_bytes_per_line = msm_dsc_get_bytes_per_line(dsc);
 	}
