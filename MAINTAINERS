@@ -29868,6 +29868,12 @@ F:	fs/xfs/
 F:	include/uapi/linux/dqblk_xfs.h
 F:	include/uapi/linux/fsmap.h
 
+XIAOMI M16T PANEL
+M:	Halhadus <eneshakans45@proton.me>
+S:	Maintained
+F:	Documentation/devicetree/bindings/display/panel/xiaomi,marble-m16t-36-02-0a.yaml
+F:	drivers/gpu/drm/panel/panel-xiaomi-m16t-36-02-0a.c
+
 XILINX AMS DRIVER
 M:	Sai Krishna Potthuri <sai.krishna.potthuri@amd.com>
 M:	Conall O'Griofa <conall.ogriofa@amd.com>
