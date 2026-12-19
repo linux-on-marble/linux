@@ -643,6 +643,17 @@ config VIDEO_OV6211
 	  To compile this driver as a module, choose M here: the
 	  module will be called ov6211.
 
+config VIDEO_OV64B40
+	tristate "OmniVision OV64B40 sensor support"
+	depends on I2C && VIDEO_DEV
+	select V4L2_CCI_I2C
+	select VIDEO_V4L2_SUBDEV_API
+	help
+	  Enable the OmniVision OV64B40 image sensor driver.
+	  The sensor is configured over I2C and supplies image data over
+	  a MIPI CSI-2 interface with C-PHY signalling.
+	  To compile this driver as a module, choose M here.
+
 config VIDEO_OV64A40
 	tristate "OmniVision OV64A40 sensor support"
 	select V4L2_CCI_I2C
