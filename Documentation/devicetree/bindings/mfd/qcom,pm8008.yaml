@@ -12,7 +12,8 @@ maintainers:
 description: |
   Qualcomm Technologies, Inc. PM8008 is a dedicated camera PMIC that integrates
   all the necessary power management, housekeeping, and interface support
-  functions into a single IC.
+  functions into a single IC. GPIO, interrupt and thermal interfaces are
+  optional when the PMIC is used only as a regulator provider.
 
 properties:
   compatible:
@@ -88,18 +89,19 @@ properties:
 required:
   - compatible
   - reg
-  - interrupts
   - vdd-l1-l2-supply
   - vdd-l3-l4-supply
   - vdd-l5-supply
   - vdd-l6-supply
   - vdd-l7-supply
-  - gpio-controller
-  - "#gpio-cells"
-  - gpio-ranges
-  - interrupt-controller
-  - "#interrupt-cells"
-  - "#thermal-sensor-cells"
+
+dependentRequired:
+  gpio-controller:
+    - "#gpio-cells"
+    - gpio-ranges
+  interrupt-controller:
+    - "#interrupt-cells"
+    - interrupts
 
 additionalProperties: false
 
