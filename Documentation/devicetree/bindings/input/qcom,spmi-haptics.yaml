@@ -64,7 +64,9 @@ description: |
 properties:
   compatible:
     items:
-      - const: qcom,pmih0108-haptics
+      - enum:
+          - qcom,pm8350b-haptics
+          - qcom,pmih0108-haptics
       - const: qcom,spmi-haptics
 
   reg:
