@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0
 
+/* Copyright (C) 2023-2024 Linaro Ltd. */
 /* Copyright (C) 2026 Nazar Kompanets <xlie7669@gmail.com> */
+
+/*
+ * IPA v5.1 (SM8450/SM8475). Endpoint IDs, resource limits and IMEM come from
+ * the downstream ipa3 driver tables for IPA_HW_v5_1.
+ */
 
 #include <linux/array_size.h>
 #include <linux/log2.h>
@@ -30,8 +36,8 @@ enum ipa_rsrc_group_id {
 	/* Source resource group identifiers */
 	IPA_RSRC_GROUP_SRC_UL				= 0,
 	IPA_RSRC_GROUP_SRC_DL,
-	IPA_RSRC_GROUP_SRC_DMA,
-	IPA_RSRC_GROUP_SRC_QDSS,
+	IPA_RSRC_GROUP_SRC_UNUSED_2,
+	IPA_RSRC_GROUP_SRC_UNUSED_3,
 	IPA_RSRC_GROUP_SRC_URLLC,
 	IPA_RSRC_GROUP_SRC_U_RX_QC,
 	IPA_RSRC_GROUP_SRC_COUNT,	/* Last in set; not a source group */
@@ -39,10 +45,10 @@ enum ipa_rsrc_group_id {
 	/* Destination resource group identifiers */
 	IPA_RSRC_GROUP_DST_UL				= 0,
 	IPA_RSRC_GROUP_DST_DL,
-	IPA_RSRC_GROUP_DST_UNUSED_2,
-	IPA_RSRC_GROUP_DST_UNUSED_3,
-	IPA_RSRC_GROUP_DST_UNUSED_4,
-	IPA_RSRC_GROUP_DST_UNUSED_5,
+	IPA_RSRC_GROUP_DST_DMA,
+	IPA_RSRC_GROUP_DST_QDSS,
+	IPA_RSRC_GROUP_DST_CV2X,
+	IPA_RSRC_GROUP_DST_UC,
 	IPA_RSRC_GROUP_DST_DRB_IP,
 	IPA_RSRC_GROUP_DST_COUNT,	/* Last; not a destination group */
 };
@@ -215,12 +221,6 @@ static const struct ipa_resource ipa_resource_src[] = {
 		.limits[IPA_RSRC_GROUP_SRC_UL] = {
 			.min = 0,	.max = 63,
 		},
-		.limits[IPA_RSRC_GROUP_SRC_DMA] = {
-			.min = 0,	.max = 63,
-		},
-		.limits[IPA_RSRC_GROUP_SRC_QDSS] = {
-			.min = 0,	.max = 63,
-		},
 		.limits[IPA_RSRC_GROUP_SRC_URLLC] = {
 			.min = 1,	.max = 63,
 		},
@@ -384,9 +384,15 @@ static const struct ipa_mem ipa_mem_local_data[] = {
 		.canary_count	= 0,
 	},
 	{
-		.id		= IPA_MEM_STATS_TETHERING,
-		.offset		= 0x2910,
-		.size		= 0x03c0,
+		.id		= IPA_MEM_AP_V4_FILTER,
+		.offset		= 0x2918,
+		.size		= 0x0118,
+		.canary_count	= 2,
+	},
+	{
+		.id		= IPA_MEM_AP_V6_FILTER,
+		.offset		= 0x2aa0,
+		.size		= 0x0228,
 		.canary_count	= 0,
 	},
 	{
@@ -435,7 +441,7 @@ static const struct ipa_interconnect_data ipa_interconnect_data[] = {
 	{
 		.name			= "memory",
 		.peak_bandwidth		= 1900000,	/* 1.9 GBps */
-		.average_bandwidth	= 590000,	/* 590 MBps */
+		.average_bandwidth	= 600000,	/* 600 MBps */
 	},
 	/* Average rate is unused for the next interconnect */
 	{
