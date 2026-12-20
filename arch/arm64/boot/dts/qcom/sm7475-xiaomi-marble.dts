@@ -802,7 +802,7 @@
 
 	status = "okay";
 
-	non-pixel {
+	secure-non-pixel {
 		iommus = <&apps_smmu 0x2184 0x400>;
 		memory-region = <&iris_arp_mem>;
 		qcom,iommu-vmid = <0xb>;
