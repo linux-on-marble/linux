@@ -231,3 +231,29 @@
 		status = "disabled";
 	};
 };
+
+&mdss {
+	compatible = "qcom,sm8475-mdss", "qcom,sm8450-mdss";
+};
+
+&mdss_mdp {
+	compatible = "qcom,sm8475-dpu", "qcom,sm8450-dpu";
+};
+
+&mdss_dsi0 {
+	compatible = "qcom,sm8475-dsi-ctrl", "qcom,sm8450-dsi-ctrl",
+		     "qcom,mdss-dsi-ctrl";
+};
+
+&mdss_dsi1 {
+	compatible = "qcom,sm8475-dsi-ctrl", "qcom,sm8450-dsi-ctrl",
+		     "qcom,mdss-dsi-ctrl";
+};
+
+&mdss_dsi0_phy {
+	compatible = "qcom,sm8475-dsi-phy-4nm";
+};
+
+&mdss_dsi1_phy {
+	compatible = "qcom,sm8475-dsi-phy-4nm";
+};
