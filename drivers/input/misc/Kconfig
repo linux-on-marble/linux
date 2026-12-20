@@ -240,7 +240,7 @@ config INPUT_QCOM_SPMI_HAPTICS
 	tristate "Qualcomm SPMI PMIC haptics support"
 	depends on MFD_SPMI_PMIC
 	help
-	  Say Y to enable support for the Qualcomm PMIH0108 SPMI PMIC haptics
+	  Say Y to enable support for the Qualcomm PM8350B/PMIH0108 SPMI PMIC haptics
 	  module. Supports DIRECT_PLAY, FIFO streaming play modes via the
 	  Linux input force-feedback framework.
 

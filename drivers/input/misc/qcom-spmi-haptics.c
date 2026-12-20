@@ -6,6 +6,7 @@
 #include <linux/bitfield.h>
 #include <linux/bits.h>
 #include <linux/device.h>
+#include <linux/delay.h>
 #include <linux/input.h>
 #include <linux/interrupt.h>
 #include <linux/jiffies.h>
@@ -15,6 +16,7 @@
 #include <linux/mutex.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#include <linux/property.h>
 #include <linux/pm_runtime.h>
 #include <linux/regmap.h>
 #include <linux/slab.h>
@@ -29,6 +31,9 @@
 #define HAP_CFG_VMAX_REG		0x48
 #define   VMAX_STEP_MV			50
 #define   VMAX_MV_MAX			10000
+#define HAP_CFG_DRV_WF_SEL_REG		0x49
+#define  DRV_WF_FMT_BIT			BIT(4)
+#define  DRV_WF_SEL_MASK			GENMASK(1, 0)
 #define HAP_CFG_SPMI_PLAY_REG		0x4C
 #define  PLAY_EN_BIT			BIT(7)
 #define  PAT_SRC_MASK			GENMASK(2, 0)
@@ -73,7 +78,6 @@
 #define  FIFO_PLAY_RATE_MASK		GENMASK(3, 0)
 #define HAP_PTN_DIRECT_PLAY_REG		0x26
 #define HAP_PTN_FIFO_EMPTY_CFG_REG	0x2A
-#define  FIFO_THRESH_LSB		64
 #define HAP_PTN_FIFO_DIN_1B_REG		0x2C
 #define HAP_PTN_MEM_OP_ACCESS_REG	0x2D
 #define  MEM_FLUSH_RELOAD_BIT		BIT(0)
@@ -82,7 +86,6 @@
 #define  MMAP_FIFO_LEN_MASK		GENMASK(6, 0)
 
 #define HAP530_MEM_TOTAL_BYTES		8192
-#define FIFO_EMPTY_THRESH		256
 #define FIFO_INIT_FILL			320
 
 #define HAPTICS_AUTOSUSPEND_MS		1000
@@ -99,6 +102,15 @@
 #define CUSTOM_DATA_MAX_LEN		(48 * 1024)
 
 #define HAPTICS_MAX_EFFECTS		8
+
+struct qcom_haptics_hw_data {
+	u32 fifo_size;
+	u32 fifo_threshold;
+	u32 fifo_threshold_step;
+	u8 fault_clear_mask;
+	bool fifo_mmap;
+	bool fifo_din_1byte;
+};
 
 enum qcom_haptics_mode {
 	HAPTICS_MODE_NONE,
@@ -188,6 +200,7 @@ struct haptics_play_req {
  * @effects:      table of the effects
  */
 struct qcom_haptics {
+	const struct qcom_haptics_hw_data *hw;
 	struct device *dev;
 	struct regmap *regmap;
 	struct input_dev *input;
@@ -251,7 +264,7 @@ static int ptn_bulk_write(struct qcom_haptics *h, u32 off,
 
 static int haptics_clear_faults(struct qcom_haptics *h)
 {
-	return cfg_write(h, HAP_CFG_FAULT_CLR_REG, FAULT_CLR_ALL);
+	return cfg_write(h, HAP_CFG_FAULT_CLR_REG, h->hw->fault_clear_mask);
 }
 
 static int haptics_set_vmax(struct qcom_haptics *h, u32 vmax_mv)
@@ -335,6 +348,13 @@ static int haptics_write_fifo_chunk(struct qcom_haptics *h,
 			return err;
 	}
 
+	if (i < len && !h->hw->fifo_din_1byte) {
+		u8 tail[4] = {};
+
+		memcpy(tail, &data[i], len - i);
+		return ptn_bulk_write(h, HAP_PTN_FIFO_DIN_0_REG, tail, sizeof(tail));
+	}
+
 	for (; i < len; i++) {
 		err = ptn_write(h, HAP_PTN_FIFO_DIN_1B_REG, (u8)data[i]);
 		if (err)
@@ -349,7 +369,12 @@ static int haptics_configure_fifo_mmap(struct qcom_haptics *h)
 	u32 fifo_len, fifo_units;
 
 	/* Config all memory space for FIFO usage for now */
-	fifo_len = HAP530_MEM_TOTAL_BYTES;
+	if (!h->hw->fifo_mmap) {
+		h->fifo_len = h->hw->fifo_size;
+		return 0;
+	}
+
+	fifo_len = h->hw->fifo_size;
 	fifo_len = ALIGN_DOWN(fifo_len, 64);
 	fifo_units = fifo_len / 64;
 	h->fifo_len = fifo_len;
@@ -509,13 +534,23 @@ static int haptics_start_fifo(struct qcom_haptics *h, int effect_id)
 	if (err)
 		return err;
 
-	/* Flush FIFO before loading new data */
-	err = ptn_write(h, HAP_PTN_MEM_OP_ACCESS_REG, MEM_FLUSH_RELOAD_BIT);
-	if (err)
-		return err;
-	err = ptn_write(h, HAP_PTN_MEM_OP_ACCESS_REG, 0);
-	if (err)
-		return err;
+	/* HAP520 clears its fixed FIFO by toggling the module enable bit. */
+	if (!h->hw->fifo_mmap) {
+		err = haptics_enable_module(h, false);
+		if (err)
+			return err;
+		err = haptics_enable_module(h, true);
+		if (err)
+			return err;
+		usleep_range(100, 200);
+	} else {
+		err = ptn_write(h, HAP_PTN_MEM_OP_ACCESS_REG, MEM_FLUSH_RELOAD_BIT);
+		if (err)
+			return err;
+		err = ptn_write(h, HAP_PTN_MEM_OP_ACCESS_REG, 0);
+		if (err)
+			return err;
+	}
 
 	guard(mutex)(&h->fifo_lock);
 
@@ -537,7 +572,7 @@ static int haptics_start_fifo(struct qcom_haptics *h, int effect_id)
 	data_done = (h->data_written >= h->data_len);
 	if (!data_done) {
 		err = ptn_write(h, HAP_PTN_FIFO_EMPTY_CFG_REG,
-				FIFO_EMPTY_THRESH / FIFO_THRESH_LSB);
+				h->hw->fifo_threshold / h->hw->fifo_threshold_step);
 		if (err) {
 			dev_err(h->dev, "set FIFO empty threshold failed, err=%d\n", err);
 			h->fifo_data = NULL;
@@ -588,7 +623,7 @@ static irqreturn_t haptics_fifo_empty_irq(int irq, void *dev_id)
 
 	/* Refill: write the next chunk */
 	to_write = min_t(u32, h->data_len - h->data_written,
-			 h->fifo_len - FIFO_EMPTY_THRESH);
+			 h->fifo_len - h->hw->fifo_threshold);
 	err = haptics_write_fifo_chunk(h, &h->fifo_data[h->data_written], to_write);
 	if (err) {
 		dev_err(h->dev, "refill FIFO samples failed, err=%d\n", err);
@@ -1068,6 +1103,9 @@ static int qcom_haptics_probe(struct platform_device *pdev)
 		return -ENOMEM;
 
 	h->dev = &pdev->dev;
+	h->hw = device_get_match_data(h->dev);
+	if (!h->hw)
+		return -EINVAL;
 
 	h->regmap = dev_get_regmap(pdev->dev.parent, NULL);
 	if (!h->regmap)
@@ -1091,6 +1129,12 @@ static int qcom_haptics_probe(struct platform_device *pdev)
 		return dev_err_probe(h->dev, ret, "missing qcom,vmax-microvolt\n");
 
 	h->vmax_mv = clamp(vmax_uv / 1000, (u32)VMAX_STEP_MV, (u32)VMAX_MV_MAX);
+
+	/* Sine drive, signed two's-complement FIFO samples. */
+	ret = cfg_update_bits(h, HAP_CFG_DRV_WF_SEL_REG,
+			      DRV_WF_SEL_MASK | DRV_WF_FMT_BIT, 0);
+	if (ret)
+		return ret;
 
 	ret = haptics_config_lra_period(h);
 	if (ret)
@@ -1232,8 +1276,25 @@ static const struct dev_pm_ops qcom_haptics_pm_ops = {
 		       NULL)
 };
 
+static const struct qcom_haptics_hw_data hap520_data = {
+	.fifo_size = 640,
+	.fifo_threshold = 280,
+	.fifo_threshold_step = 40,
+	.fault_clear_mask = SC_CLR_BIT | AUTO_RES_ERR_CLR_BIT | HPWR_RDY_FAULT_CLR_BIT,
+};
+
+static const struct qcom_haptics_hw_data hap530_data = {
+	.fifo_size = HAP530_MEM_TOTAL_BYTES,
+	.fifo_threshold = 256,
+	.fifo_threshold_step = 64,
+	.fault_clear_mask = FAULT_CLR_ALL,
+	.fifo_mmap = true,
+	.fifo_din_1byte = true,
+};
+
 static const struct of_device_id qcom_haptics_of_match[] = {
-	{ .compatible = "qcom,spmi-haptics" },
+	{ .compatible = "qcom,pm8350b-haptics", .data = &hap520_data },
+	{ .compatible = "qcom,spmi-haptics", .data = &hap530_data },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, qcom_haptics_of_match);
