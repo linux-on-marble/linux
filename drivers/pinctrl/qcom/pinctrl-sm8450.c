@@ -1665,6 +1665,7 @@ static int sm8450_tlmm_probe(struct platform_device *pdev)
 
 static const struct of_device_id sm8450_tlmm_of_match[] = {
 	{ .compatible = "qcom,sm8450-tlmm", },
+	{ .compatible = "qcom,sm8475-tlmm", },
 	{ },
 };
 MODULE_DEVICE_TABLE(of, sm8450_tlmm_of_match);
