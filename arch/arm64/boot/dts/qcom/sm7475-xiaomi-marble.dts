@@ -688,6 +688,7 @@
 	pm8008_i: pmic@8 {
 		compatible = "qcom,pm8008";
 		reg = <0x8>;
+		status = "disabled";
 
 		reset-gpios = <&tlmm 6 GPIO_ACTIVE_LOW>;
 		pinctrl-names = "default";
