@@ -1432,6 +1432,7 @@
 	vcc-max-microamp = <1100000>;
 	vccq-supply = <&pm8350_l9>;
 	vccq-max-microamp = <1200000>;
+	vdd-hba-supply = <&pm8350_l9>;
 };
 
 &ufs_mem_phy {

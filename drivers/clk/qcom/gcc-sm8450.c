@@ -1076,7 +1076,7 @@ static struct clk_init_data sm8475_gcc_ufs_phy_axi_clk_src_init = {
 	.name = "gcc_ufs_phy_axi_clk_src",
 	.parent_data = sm8475_gcc_parent_data_3,
 	.num_parents = ARRAY_SIZE(sm8475_gcc_parent_map_3),
-	.flags = CLK_SET_RATE_PARENT,
+	.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
 	.ops = &clk_rcg2_ops,
 };
 
@@ -1118,7 +1118,7 @@ static struct clk_init_data sm8475_gcc_ufs_phy_ice_core_clk_src_init = {
 	.name = "gcc_ufs_phy_ice_core_clk_src",
 	.parent_data = sm8475_gcc_parent_data_3,
 	.num_parents = ARRAY_SIZE(sm8475_gcc_parent_map_3),
-	.flags = CLK_SET_RATE_PARENT,
+	.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
 	.ops = &clk_rcg2_ops,
 };
 
@@ -1171,7 +1171,7 @@ static struct clk_init_data sm8475_gcc_ufs_phy_unipro_core_clk_src_init = {
 	.name = "gcc_ufs_phy_unipro_core_clk_src",
 	.parent_data = sm8475_gcc_parent_data_3,
 	.num_parents = ARRAY_SIZE(sm8475_gcc_parent_map_3),
-	.flags = CLK_SET_RATE_PARENT,
+	.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
 	.ops = &clk_rcg2_ops,
 };
 
