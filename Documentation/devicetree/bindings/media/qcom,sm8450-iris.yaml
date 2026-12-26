@@ -75,9 +75,9 @@ properties:
   opp-table:
     type: object
 
-  non-pixel:
+  secure-non-pixel:
     type: object
-    description: Context bank and reserved buffers used by the VPU non-pixel firmware.
+    description: Context bank and reserved buffers used by the secure VPU non-pixel firmware.
     properties:
       iommus:
         maxItems: 1
@@ -95,6 +95,12 @@ properties:
 
 required:
   - compatible
+  - reg
+  - interrupts
+  - clocks
+  - clock-names
+  - power-domains
+  - memory-region
   - power-domain-names
   - interconnects
   - interconnect-names
