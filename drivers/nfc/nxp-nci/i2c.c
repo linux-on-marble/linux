@@ -19,6 +19,7 @@
 #include <linux/irq.h>
 #include <linux/module.h>
 #include <linux/nfc.h>
+#include <linux/regulator/consumer.h>
 #include <linux/gpio/consumer.h>
 #include <linux/unaligned.h>
 
@@ -288,6 +289,10 @@ static int nxp_nci_i2c_probe(struct i2c_client *client)
 			   GFP_KERNEL);
 	if (!phy)
 		return -ENOMEM;
+
+	r = devm_regulator_get_enable_optional(dev, "pvdd");
+	if (r && r != -ENODEV)
+		return dev_err_probe(dev, r, "Failed to enable PVDD supply\n");
 
 	phy->i2c_dev = client;
 	i2c_set_clientdata(client, phy);
