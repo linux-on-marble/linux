@@ -805,13 +805,14 @@ static int ufs_qcom_link_startup_notify(struct ufs_hba *hba,
 					enum ufs_notify_change_status status)
 {
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
+	unsigned long core_clk_rate;
 	int err = 0;
 
 	switch (status) {
 	case PRE_CHANGE:
 		/* The link starts up with the clocks at their maximum frequency */
-		err = ufs_qcom_set_turbo(hba, ufs_qcom_is_turbo_freq(host,
-				ufs_qcom_core_clk_freq(hba, false, ULONG_MAX)));
+		core_clk_rate = ufs_qcom_core_clk_freq(hba, false, ULONG_MAX);
+		err = ufs_qcom_set_turbo(hba, ufs_qcom_is_turbo_freq(host, core_clk_rate));
 		if (err)
 			return err;
 
