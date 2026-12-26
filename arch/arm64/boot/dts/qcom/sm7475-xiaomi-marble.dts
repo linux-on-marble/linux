@@ -645,6 +645,21 @@
 	};
 };
 
+&i2c9 {
+	clock-frequency = <1000000>;
+	status = "okay";
+
+	nfc@28 {
+		compatible = "nxp,nxp-nci-i2c";
+		reg = <0x28>;
+		interrupts-extended = <&tlmm 46 IRQ_TYPE_LEVEL_HIGH>;
+		enable-gpios = <&tlmm 34 GPIO_ACTIVE_HIGH>;
+		pvdd-supply = <&pm8350_s10>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&nfc_irq_default &nfc_enable_default &nfc_clk_req_default>;
+	};
+};
+
 &i2c15 {
 	clock-frequency = <400000>;
 	status = "okay";
@@ -1547,6 +1562,29 @@
 };
 
 &tlmm {
+	nfc_clk_req_default: nfc-clk-req-default-state {
+		pins = "gpio35";
+		function = "gpio";
+		bias-disable;
+		input-enable;
+	};
+
+	nfc_enable_default: nfc-enable-default-state {
+		pins = "gpio34", "gpio45";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+		output-low;
+	};
+
+	nfc_irq_default: nfc-irq-default-state {
+		pins = "gpio46";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-down;
+		input-enable;
+	};
+
 	cam_mclk0_default: cam-mclk0-default-state {
 		pins = "gpio100";
 		function = "cam_mclk";
