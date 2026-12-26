@@ -496,6 +496,13 @@
 };
 
 &cci0_i2c1 {
+	gt9764: camera-lens@c {
+		compatible = "giantec,gt9764", "giantec,gt9769";
+		reg = <0x0c>;
+		vin-supply = <&pm8450_l4>;
+		vdd-supply = <&pm8008j_l6>;
+	};
+
 	ov64b40: camera@10 {
 		compatible = "ovti,ov64b40";
 		reg = <0x10>;
@@ -514,6 +521,7 @@
 		avdd-supply = <&cam_w_avdd>;
 		dvdd-supply = <&cam_w_dvdd>;
 		dovdd-supply = <&pm8450_l4>;
+		lens-focus = <&gt9764>;
 
 		orientation = <1>;
 		rotation = <270>;
